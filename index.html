@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Edge — HyperDroid</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        edge: {
+                            accent: 'var(--edge-accent, #0078D4)',
+                            cyan: '#00BCF2',
+                            teal: '#00B294',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --edge-accent: #0078D4;
+        }
+        /* Windows 11 / HyperDroid Fluent Mica & Acrylic Effects */
+        .mica-bar-dark {
+            background: linear-gradient(180deg, rgba(32, 32, 35, 0.94) 0%, rgba(28, 28, 30, 0.96) 100%);
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+        }
+        .mica-bar-light {
+            background: linear-gradient(180deg, rgba(227, 232, 238, 0.94) 0%, rgba(235, 238, 242, 0.96) 100%);
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+        }
+        .acrylic-panel {
+            backdrop-filter: blur(36px) saturate(180%);
+            -webkit-backdrop-filter: blur(36px) saturate(180%);
+        }
+        /* Active tab seamless curve protruding into toolbar */
+        .edge-tab-active-dark {
+            background: #2b2b2e;
+            box-shadow: 0 -1px 0 rgba(255,255,255,0.08), 0 0 12px rgba(0,0,0,0.35);
+            position: relative;
+        }
+        .edge-tab-active-light {
+            background: #f9fafb;
+            box-shadow: 0 -1px 0 rgba(0,0,0,0.06), 0 0 10px rgba(0,0,0,0.08);
+            position: relative;
+        }
+        .edge-tab-active-dark::after, .edge-tab-active-light::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: inherit;
+            z-index: 2;
+        }
+        .tab-sep {
+            position: relative;
+        }
+        .tab-sep:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: -1px;
+            top: 24%;
+            height: 52%;
+            width: 1px;
+            background: rgba(128,128,128,0.28);
+        }
+        /* NTP Wallpapers */
+        .ntp-visual-dark {
+            background: radial-gradient(circle at 18% 18%, rgba(0, 120, 212, 0.42), transparent 45%),
+                        radial-gradient(circle at 82% 24%, rgba(0, 178, 148, 0.32), transparent 44%),
+                        radial-gradient(circle at 50% 88%, rgba(99, 102, 241, 0.28), transparent 52%),
+                        linear-gradient(135deg, #0b1120 0%, #111827 50%, #0f172a 100%);
+        }
+        .ntp-visual-light {
+            background: radial-gradient(circle at 15% 20%, rgba(0, 188, 242, 0.24), transparent 45%),
+                        radial-gradient(circle at 85% 20%, rgba(0, 178, 148, 0.2), transparent 45%),
+                        radial-gradient(circle at 50% 90%, rgba(0, 120, 212, 0.14), transparent 50%),
+                        linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 55%, #e0e7ff 100%);
+        }
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translate(-50%, 14px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-anim { animation: fadeSlideUp 0.22s ease-out; }
+        .drawer-slide { transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-slate-950 text-slate-900 dark:text-slate-100 select-none flex flex-col font-sans">
+
+    <!-- BROWSER WINDOW SHELL -->
+    <div id="browserShell" class="flex flex-col h-full w-full transition-all duration-200 dark:bg-[#1c1c1e] bg-[#e9edf2]">
+
+        <!-- 1. TOP TAB BAR (Mica / Fluent) -->
+        <header id="tabBar" class="flex items-end justify-between h-[42px] pl-1.5 pr-0 pt-1 gap-1 dark:mica-bar-dark mica-bar-light shrink-0">
+            <!-- Left: Vertical Tabs / Tab Actions + Tabs -->
+            <div class="flex items-end flex-1 min-w-0 gap-1">
+                <!-- Tab Actions / Vertical Tabs Icon -->
+                <button onclick="showToast('Sekme eylemleri menüsü (HyperDroid)')" title="Sekme eylemleri menüsü" class="w-8 h-8 mb-1 rounded-md flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+                        <rect x="2" y="2.5" width="12" height="11" rx="2"/>
+                        <line x1="6" y1="2.5" x2="6" y2="13.5"/>
+                        <line x1="8.2" y1="6" x2="11.8" y2="6"/>
+                        <line x1="8.2" y1="8.5" x2="11.8" y2="8.5"/>
+                    </svg>
+                </button>
+
+                <!-- Dynamic Tabs List -->
+                <div id="tabsContainer" class="flex items-end gap-0.5 min-w-0 overflow-x-auto no-scrollbar"></div>
+
+                <!-- New Tab (+) Button -->
+                <button onclick="openNewTab()" title="Yeni sekme (Ctrl+T)" class="w-8 h-8 mb-1 ml-0.5 rounded-md flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+                        <line x1="8" y1="3" x2="8" y2="13"/>
+                        <line x1="3" y1="8" x2="13" y2="8"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Right: Authentic Windows 11 / HyperDroid Window Controls -->
+            <div class="hidden sm:flex items-center h-full shrink-0">
+                <button onclick="showToast('Pencere simge durumuna küçültüldü (Simülasyon)')" title="Simge Durumuna Küçült" class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                    <svg class="w-3 h-3" viewBox="0 0 12 12"><line x1="1" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.1"/></svg>
+                </button>
+                <button onclick="toggleMaximizeVisual()" title="Ekranı Kapla / Pencere" class="w-11 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                    <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none"><rect x="1.5" y="1.5" width="9" height="9" rx="1" stroke="currentColor" stroke-width="1.1"/></svg>
+                </button>
+                <button onclick="showToast('Microsoft Edge HyperDroid oturumu aktif.')" title="Kapat" class="w-11 h-full flex items-center justify-center hover:bg-[#e81123] hover:text-white text-slate-600 dark:text-slate-300 transition">
+                    <svg class="w-3 h-3" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. ADDRESS & TOOLBAR -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1.5 dark:bg-[#2b2b2e] bg-[#f9fafb] border-b border-black/5 dark:border-white/5 shrink-0">
+            <!-- Nav Buttons: Back, Forward, Refresh -->
+            <div class="flex items-center gap-0.5 shrink-0">
+                <button id="btnBack" onclick="goBack()" title="Geri" class="w-8 h-8 rounded-md flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3M7 4L3 8l4 4"/></svg>
+                </button>
+                <button id="btnForward" onclick="goForward()" title="İleri" class="w-8 h-8 rounded-md flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+                </button>
+                <button onclick="refreshTab()" title="Yenile" class="w-8 h-8 rounded-md flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
+                </button>
+            </div>
+
+            <!-- Omnibox / Pill Address Bar -->
+            <form onsubmit="handleAddressSubmit(event)" class="flex-1 flex items-center h-8 px-3 rounded-full dark:bg-[#1f1f22] bg-white border border-black/10 dark:border-white/10 focus-within:border-[var(--edge-accent)] focus-within:ring-2 focus-within:ring-[var(--edge-accent)]/25 transition min-w-0 shadow-sm">
+                <!-- SSL / Search Icon -->
+                <span id="securityIconWrap" class="mr-2 shrink-0 flex items-center text-slate-400"></span>
+                <input id="addressInput" type="text" placeholder="Web adresi girin veya arayın" autocomplete="off"
+                    class="flex-1 bg-transparent text-[13px] outline-none text-slate-800 dark:text-slate-100 placeholder-slate-400 min-w-0">
+                <!-- Inside Omnibox Right Icons: Read Aloud, Zoom, Star -->
+                <div class="flex items-center gap-0.5 ml-1 shrink-0">
+                    <button type="button" onclick="showToast('Sesli Okuma: Sayfa okunmaya hazır (Simülasyon)')" title="Sesli oku" class="hidden md:flex w-6 h-6 rounded-full items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 6.5h2.5L9 3.5v9l-3.5-3H3z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+                    </button>
+                    <span id="zoomBadge" onclick="resetZoom()" title="Yakınlaştırmayı sıfırla" class="hidden text-[11px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 cursor-pointer text-slate-600 dark:text-slate-300 font-medium"></span>
+                    <button type="button" id="btnFavStar" onclick="toggleCurrentBookmark()" title="Bu sayfayı sık kullanılanlara ekle" class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-400 transition">
+                        <svg id="favStarSvg" class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Right Toolbar Icons -->
+            <div class="flex items-center gap-0.5 shrink-0">
+                <!-- Split Screen -->
+                <button onclick="showToast('Bölünmüş ekran modu (HyperDroid Tablet)')" title="Ekranı böl" class="hidden lg:flex w-8 h-8 rounded-md items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg>
+                </button>
+                <!-- Favorites (Star with lines) -->
+                <button onclick="openPopoverOrPage('favorites')" title="Sık kullanılanlar" class="w-8 h-8 rounded-md flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 2l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.2l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"/><path d="M2.5 14h11" stroke-linecap="round"/></svg>
+                </button>
+                <!-- Downloads -->
+                <button onclick="navigateActiveTab('edge://downloads')" title="İndirilenler" class="hidden sm:flex w-8 h-8 rounded-md items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M5 7.5l3 3 3-3"/><path d="M2.5 11.5v1a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>
+                </button>
+                <!-- Extensions (Puzzle) -->
+                <button onclick="showToast('Uzantılar: 2 aktif uzantı yüklü (Reklam Engelleyici, Çeviri)')" title="Uzantılar" class="hidden md:flex w-8 h-8 rounded-md items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M9.5 2.5a1.5 1.5 0 0 1 1.5 1.5v1h1.5A1.5 1.5 0 0 1 14 6.5v1.5h-1a1.5 1.5 0 0 0 0 3h1v1.5A1.5 1.5 0 0 1 12.5 14H11v-1a1.5 1.5 0 0 0-3 0v1H6.5A1.5 1.5 0 0 1 5 12.5V11H4a1.5 1.5 0 0 1 0-3h1V6.5A1.5 1.5 0 0 1 6.5 5H8V4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+                </button>
+                <!-- User Profile Avatar -->
+                <button onclick="navigateActiveTab('edge://settings')" title="Profil ve Ayarlar" class="w-7 h-7 mx-0.5 rounded-full bg-gradient-to-br from-blue-500 to-teal-400 text-white text-[11px] font-semibold flex items-center justify-center shadow-sm hover:opacity-90 transition">
+                    H
+                </button>
+                <!-- Settings & More (...) -->
+                <div class="relative">
+                    <button onclick="toggleMoreMenu(event)" title="Ayarlar ve daha fazlası (Alt+F)" class="w-8 h-8 rounded-md flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/></svg>
+                    </button>
+                    <!-- Authentic Edge Dropdown Menu -->
+                    <div id="moreMenu" class="hidden absolute right-0 top-10 w-72 rounded-xl dark:bg-[#2c2c30]/95 bg-white/95 acrylic-panel border border-black/10 dark:border-white/10 shadow-2xl p-1.5 z-50 text-[13px]">
+                        <button onclick="openNewTab(); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="10" rx="2"/><line x1="8" y1="6" x2="8" y2="10"/><line x1="6" y1="8" x2="10" y2="8"/></svg>Yeni sekme</span>
+                            <span class="text-[11px] opacity-50">Ctrl+T</span>
+                        </button>
+                        <button onclick="openNewTab('edge://newtab', true); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 8s2.5-4.5 6-4.5S14 8 14 8s-2.5 4.5-6 4.5S2 8 2 8z"/><circle cx="8" cy="8" r="1.8"/></svg>Yeni InPrivate sekmesi</span>
+                            <span class="text-[11px] opacity-50">Ctrl+Shift+N</span>
+                        </button>
+                        <div class="my-1 border-t border-black/10 dark:border-white/10"></div>
+                        <!-- Zoom Controls -->
+                        <div class="flex items-center justify-between px-3 py-1.5">
+                            <span class="flex items-center gap-3 opacity-80">Yakınlaştırma</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="changeZoom(-10)" class="w-7 h-7 rounded-md hover:bg-black/10 dark:hover:bg-white/10 font-medium">−</button>
+                                <span id="menuZoomLabel" class="w-11 text-center text-xs font-medium">100%</span>
+                                <button onclick="changeZoom(10)" class="w-7 h-7 rounded-md hover:bg-black/10 dark:hover:bg-white/10 font-medium">+</button>
+                            </div>
+                        </div>
+                        <div class="my-1 border-t border-black/10 dark:border-white/10"></div>
+                        <button onclick="openPopoverOrPage('favorites'); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.2l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"/></svg>Sık kullanılanlar</span>
+                        </button>
+                        <button onclick="navigateActiveTab('edge://history'); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M8 4.8V8l2.2 1.5"/></svg>Geçmiş</span>
+                            <span class="text-[11px] opacity-50">Ctrl+H</span>
+                        </button>
+                        <button onclick="navigateActiveTab('edge://downloads'); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2.5v7.5M5 7.5l3 3 3-3M2.5 13h11"/></svg>İndirilenler</span>
+                            <span class="text-[11px] opacity-50">Ctrl+J</span>
+                        </button>
+                        <div class="my-1 border-t border-black/10 dark:border-white/10"></div>
+                        <button onclick="toggleTheme(); closeMoreMenu();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <span class="flex items-center gap-3"><svg class="w-4 h-4 text-amber-500" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5"/></svg><span id="themeToggleLabel">Açık Tema</span></span>
+                        </button>
+                        <button onclick="navigateActiveTab('edge://settings'); closeMoreMenu();" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+                            <svg class="w-4 h-4 opacity-70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5l1 1.6 1.9-.3.4 1.9 1.7.9-.9 1.7.9 1.7-1.7.9-.4 1.9-1.9-.3-1 1.6-1-1.6-1.9.3-.4-1.9-1.7-.9.9-1.7-.9-1.7 1.7-.9.4-1.9 1.9.3z"/></svg>Ayarlar
+                        </button>
+                    </div>
+                </div>
+                <!-- Colorful Microsoft Copilot Icon (Far Right) -->
+                <button onclick="toggleDrawer('ai')" title="Copilot" class="w-8 h-8 ml-0.5 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <defs>
+                            <linearGradient id="cop1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0078D4"/>
+                                <stop offset="50%" stop-color="#00BCF2"/>
+                                <stop offset="100%" stop-color="#00B294"/>
+                            </linearGradient>
+                            <linearGradient id="cop2" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#7B61FF"/>
+                                <stop offset="50%" stop-color="#F25022"/>
+                                <stop offset="100%" stop-color="#FFB900"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M12 2.5C7.6 2.5 5 5.4 4.2 9.4l-1 4.2c-.5 2.1.8 4.2 2.9 4.7 2 .5 4-.6 4.7-2.5l1.6-4.5c.7-1.9 2.5-3.1 4.5-3.1h2.4C18.5 4.8 15.6 2.5 12 2.5z" fill="url(#cop1)"/>
+                        <path d="M12 21.5c4.4 0 7-2.9 7.8-6.9l1-4.2c.5-2.1-.8-4.2-2.9-4.7-2-.5-4 .6-4.7 2.5l-1.6 4.5c-.7 1.9-2.5 3.1-4.5 3.1H4.7c.8 3.4 3.7 5.7 7.3 5.7z" fill="url(#cop2)" opacity="0.9"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. FAVORITES / BOOKMARKS BAR -->
+        <div id="favoritesBar" class="flex items-center gap-1 px-2.5 py-1 dark:bg-[#2b2b2e] bg-[#f9fafb] border-b border-black/5 dark:border-white/5 overflow-x-auto no-scrollbar shrink-0 text-[12px]"></div>
+
+        <!-- 4. WORKSPACE: VIEWPORT + SIDEBAR DRAWER + RIGHT SIDEBAR RAIL -->
+        <div class="flex flex-1 min-h-0 overflow-hidden relative">
+            <!-- Main Viewport -->
+            <main id="viewport" class="flex-1 overflow-y-auto relative dark:bg-[#1f1f22] bg-white"></main>
+
+            <!-- Sliding Side Drawer -->
+            <aside id="sideDrawer" class="hidden w-80 max-w-[85vw] flex-col dark:bg-[#26262a]/95 bg-[#f9fafb]/95 acrylic-panel border-l border-black/10 dark:border-white/10 shadow-2xl z-20 shrink-0 drawer-slide">
+                <div class="flex items-center justify-between px-4 py-2.5 border-b border-black/5 dark:border-white/5">
+                    <span id="drawerTitle" class="text-sm font-semibold">Copilot</span>
+                    <button onclick="closeDrawer()" class="w-7 h-7 rounded-md flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-500">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+                <div id="drawerBody" class="flex-1 overflow-y-auto p-3 flex flex-col"></div>
+            </aside>
+
+            <!-- Authentic Right Edge Sidebar Rail -->
+            <nav class="flex flex-col items-center justify-between w-10 py-2 dark:bg-[#202024] bg-[#f0f2f5] border-l border-black/5 dark:border-white/5 shrink-0 z-30">
+                <div class="flex flex-col items-center gap-1.5">
+                    <button onclick="toggleDrawer('ai')" title="Copilot" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 2.5C7.6 2.5 5 5.4 4.2 9.4l-1 4.2c-.5 2.1.8 4.2 2.9 4.7 2 .5 4-.6 4.7-2.5l1.6-4.5c.7-1.9 2.5-3.1 4.5-3.1h2.4C18.5 4.8 15.6 2.5 12 2.5z" fill="url(#cop1)"/><path d="M12 21.5c4.4 0 7-2.9 7.8-6.9l1-4.2c.5-2.1-.8-4.2-2.9-4.7-2-.5-4 .6-4.7 2.5l-1.6 4.5c-.7 1.9-2.5 3.1-4.5 3.1H4.7c.8 3.4 3.7 5.7 7.3 5.7z" fill="url(#cop2)" opacity="0.9"/></svg>
+                    </button>
+                    <button onclick="toggleDrawer('search')" title="Ara" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/></svg>
+                    </button>
+                    <button onclick="toggleDrawer('shopping')" title="Alışveriş / Fırsatlar" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 4.5h11l-1 8h-9z"/><path d="M5.5 4.5a2.5 2.5 0 0 1 5 0"/></svg>
+                    </button>
+                    <button onclick="toggleDrawer('calc')" title="Araçlar (Hesap Makinesi)" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="2" width="10" height="12" rx="1.5"/><rect x="5" y="4" width="6" height="2.5"/><path d="M5.5 9h1M9.5 9h1M5.5 11.5h1M9.5 11.5h1" stroke-linecap="round"/></svg>
+                    </button>
+                    <button onclick="toggleDrawer('notes')" title="Hızlı Notlar" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 2.5h10v8L9.5 14H3z"/><path d="M9.5 10.5V14M9.5 10.5H13"/></svg>
+                    </button>
+                    <button onclick="toggleDrawer('reading')" title="Okuma Listesi" class="rail-btn w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 3.5c2 0 4 .5 6 2 2-1.5 4-2 6-2v9.5c-2 0-4 .5-6 1.5-2-1-4-1.5-6-1.5z"/><line x1="8" y1="5.5" x2="8" y2="14.5"/></svg>
+                    </button>
+                </div>
+                <div class="flex flex-col items-center gap-1.5">
+                    <button onclick="toggleTheme()" title="Tema değiştir" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5"/></svg>
+                    </button>
+                    <button onclick="navigateActiveTab('edge://settings')" title="Ayarlar" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5l1 1.6 1.9-.3.4 1.9 1.7.9-.9 1.7.9 1.7-1.7.9-.4 1.9-1.9-.3-1 1.6-1-1.6-1.9.3-.4-1.9-1.7-.9.9-1.7-.9-1.7 1.7-.9.4-1.9 1.9.3z"/></svg>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-medium shadow-2xl border border-white/10 z-[100] toast-anim"></div>
+
+    <script>
+        // Authentic Edge SVG Logo helper
+        const EDGE_LOGO_SVG = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+            <defs>
+                <linearGradient id="eG1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0078D4"/><stop offset="55%" stop-color="#00BCF2"/><stop offset="100%" stop-color="#00B294"/></linearGradient>
+                <linearGradient id="eG2" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0D59A6"/><stop offset="100%" stop-color="#00B294"/></linearGradient>
+            </defs>
+            <path d="M12 2C6.48 2 2 6.48 2 12c0 3.04 1.36 5.76 3.5 7.6-.55-1.15-.85-2.44-.85-3.8 0-4.97 4.03-9 9-9 2.4 0 4.58.94 6.19 2.47C18.42 4.86 15.49 2 12 2z" fill="url(#eG1)"/>
+            <path d="M21.9 13.5c-.23 4.88-4.26 8.77-9.2 8.77-2.66 0-5.06-1.13-6.75-2.94 1.38 1.07 3.12 1.71 5.01 1.71 4.53 0 8.21-3.67 8.21-8.21 0-.77-.11-1.51-.31-2.22.65.87 1.04 1.88 1.04 2.89z" fill="url(#eG2)"/>
+            <path d="M17.5 11.5c0-3.04-2.46-5.5-5.5-5.5-2.45 0-4.53 1.6-5.24 3.82.78-.52 1.71-.82 2.74-.82 2.76 0 5 2.24 5 5 0 1.44-.61 2.74-1.59 3.66 2.66-.53 4.59-2.88 4.59-6.16z" fill="#0078D4" opacity="0.88"/>
+        </svg>`;
+
+        const DEFAULT_BOOKMARKS = [
+            { title: 'Bing', url: 'https://www.bing.com', color: '#00809D' },
+            { title: 'YouTube', url: 'https://www.youtube.com', color: '#FF0000' },
+            { title: 'Wikipedia', url: 'https://tr.wikipedia.org', color: '#64748b' },
+            { title: 'GitHub', url: 'https://github.com', color: '#334155' },
+            { title: 'Haberler', url: 'edge://news', color: '#00B294' },
+            { title: 'Hava Durumu', url: 'edge://weather', color: '#f59e0b' },
+        ];
+
+        const QUICK_LINKS = [
+            { title: 'Bing', url: 'https://www.bing.com', bg: 'from-sky-500 to-teal-500', letter: 'B' },
+            { title: 'YouTube', url: 'https://www.youtube.com', bg: 'from-red-500 to-rose-600', letter: '▶' },
+            { title: 'Wikipedia', url: 'https://tr.wikipedia.org', bg: 'from-slate-500 to-slate-700', letter: 'W' },
+            { title: 'GitHub', url: 'https://github.com', bg: 'from-zinc-700 to-zinc-900', letter: 'GH' },
+            { title: 'Haberler', url: 'edge://news', bg: 'from-emerald-500 to-teal-600', letter: 'H' },
+            { title: 'Hava Durumu', url: 'edge://weather', bg: 'from-amber-400 to-orange-500', letter: '☀' },
+            { title: 'Geçmiş', url: 'edge://history', bg: 'from-indigo-500 to-blue-600', letter: '↺' },
+            { title: 'Ayarlar', url: 'edge://settings', bg: 'from-slate-600 to-blue-700', letter: '⚙' },
+        ];
+
+        const SAMPLE_DOWNLOADS = [
+            { name: 'HyperDroid_OS_v2.4_Update.zip', size: '1.8 GB', status: 'Tamamlandı', time: 'Bugün 14:22' },
+            { name: 'Microsoft_Edge_Fluent_Icons.svg', size: '428 KB', status: 'Tamamlandı', time: 'Bugün 11:05' },
+            { name: 'Proje_Sunum_2026.pdf', size: '4.2 MB', status: 'Tamamlandı', time: 'Dün 19:40' },
+        ];
+
+        let state = {
+            tabs: [],
+            activeTabId: null,
+            theme: localStorage.getItem('edge_theme') || 'dark',
+            accent: localStorage.getItem('edge_accent') || '#0078D4',
+            ntpLayout: localStorage.getItem('edge_ntp_layout') || 'visual',
+            zoom: 100,
+            bookmarks: JSON.parse(localStorage.getItem('edge_bookmarks') || JSON.stringify(DEFAULT_BOOKMARKS)),
+            history: JSON.parse(localStorage.getItem('edge_history') || '[]'),
+            notes: localStorage.getItem('edge_notes') || 'HyperDroid Microsoft Edge hızlı notlarınız otomatik kaydedilir.\n\n• Copilot kenar çubuğunu açmak için sağ üstteki renkli simgeye tıklayın.',
+            drawerOpen: false,
+            drawerTool: 'ai',
+            aiMessages: [
+                { role: 'bot', text: 'Merhaba! Ben Microsoft Edge Copilot. Size nasıl yardımcı olabilirim? Örnek: "Hava durumu", "Haberler", "Geçmiş" veya "Ayarlar".' }
+            ],
+            calcExpr: '',
+            isMaximized: true
+        };
+
+        function init() {
+            document.documentElement.style.setProperty('--edge-accent', state.accent);
+            applyTheme();
+            renderFavoritesBar();
+            openNewTab();
+        }
+
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', state.theme === 'dark');
+            const lbl = document.getElementById('themeToggleLabel');
+            if (lbl) lbl.textContent = state.theme === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('edge_theme', state.theme);
+            applyTheme();
+            renderAll();
+        }
+
+        function setAccent(color) {
+            state.accent = color;
+            localStorage.setItem('edge_accent', color);
+            document.documentElement.style.setProperty('--edge-accent', color);
+            showToast('Vurgu rengi güncellendi');
+        }
+
+        function changeZoom(delta) {
+            state.zoom = Math.max(50, Math.min(200, state.zoom + delta));
+            applyZoom();
+        }
+        function resetZoom() { state.zoom = 100; applyZoom(); }
+        function applyZoom() {
+            const vp = document.getElementById('viewport');
+            vp.style.zoom = state.zoom / 100;
+            const badge = document.getElementById('zoomBadge');
+            const lbl = document.getElementById('menuZoomLabel');
+            if (lbl) lbl.textContent = state.zoom + '%';
+            if (state.zoom !== 100) {
+                badge.textContent = state.zoom + '%';
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function toggleMaximizeVisual() {
+            const shell = document.getElementById('browserShell');
+            state.isMaximized = !state.isMaximized;
+            shell.classList.toggle('p-3', !state.isMaximized);
+            shell.classList.toggle('sm:p-6', !state.isMaximized);
+        }
+
+        // TAB MANAGEMENT
+        function openNewTab(url = 'edge://newtab', isPrivate = false) {
+            const id = 't_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+            const tab = {
+                id,
+                url,
+                title: isPrivate ? 'InPrivate Sekme' : getTitle(url),
+                history: [url],
+                idx: 0,
+                isPrivate
+            };
+            state.tabs.push(tab);
+            state.activeTabId = id;
+            if (url !== 'edge://newtab' && !isPrivate) addHistory(url, tab.title);
+            renderAll();
+        }
+
+        function switchTab(id) {
+            state.activeTabId = id;
+            renderAll();
+        }
+
+        function closeTab(id, e) {
+            if (e) e.stopPropagation();
+            const i = state.tabs.findIndex(t => t.id === id);
+            if (i === -1) return;
+            state.tabs.splice(i, 1);
+            if (state.tabs.length === 0) { openNewTab(); return; }
+            if (state.activeTabId === id) state.activeTabId = state.tabs[Math.max(0, i - 1)].id;
+            renderAll();
+        }
+
+        function getActiveTab() {
+            return state.tabs.find(t => t.id === state.activeTabId) || state.tabs[0];
+        }
+
+        function navigateActiveTab(raw) {
+            const tab = getActiveTab();
+            if (!tab || !raw) return;
+            let url = raw.trim();
+            if (!url.startsWith('edge://') && !url.startsWith('http://') && !url.startsWith('https://')) {
+                url = (url.includes('.') && !url.includes(' ')) ? 'https://' + url : 'edge://search?q=' + encodeURIComponent(url);
+            }
+            tab.url = url;
+            tab.title = getTitle(url);
+            tab.history = tab.history.slice(0, tab.idx + 1);
+            tab.history.push(url);
+            tab.idx = tab.history.length - 1;
+            if (url !== 'edge://newtab' && !tab.isPrivate) addHistory(url, tab.title);
+            renderAll();
+        }
+
+        function goBack() {
+            const t = getActiveTab();
+            if (t && t.idx > 0) { t.idx--; t.url = t.history[t.idx]; t.title = getTitle(t.url); renderAll(); }
+        }
+        function goForward() {
+            const t = getActiveTab();
+            if (t && t.idx < t.history.length - 1) { t.idx++; t.url = t.history[t.idx]; t.title = getTitle(t.url); renderAll(); }
+        }
+        function refreshTab() { renderViewport(); showToast('Sayfa yenilendi'); }
+        function handleAddressSubmit(e) { e.preventDefault(); navigateActiveTab(document.getElementById('addressInput').value); }
+
+        function getTitle(url) {
+            const map = {
+                'edge://newtab': 'Yeni Sekme',
+                'edge://history': 'Geçmiş',
+                'edge://downloads': 'İndirilenler',
+                'edge://settings': 'Ayarlar',
+                'edge://news': 'Haberler',
+                'edge://weather': 'Hava Durumu'
+            };
+            if (map[url]) return map[url];
+            if (url.startsWith('edge://search?q=')) return decodeURIComponent(url.split('?q=')[1]) + ' - Bing';
+            try { return new URL(url).hostname.replace('www.', ''); } catch { return 'Web Sayfası'; }
+        }
+
+        // RENDERING
+        function renderAll() {
+            renderTabs();
+            updateAddressBar();
+            renderViewport();
+        }
+
+        function renderTabs() {
+            const c = document.getElementById('tabsContainer');
+            const isDark = state.theme === 'dark';
+            c.innerHTML = state.tabs.map(t => {
+                const active = t.id === state.activeTabId;
+                const cls = active
+                    ? (isDark ? 'edge-tab-active-dark text-white rounded-t-[10px]' : 'edge-tab-active-light text-slate-900 rounded-t-[10px]')
+                    : 'tab-sep text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 rounded-t-[8px]';
+                const icon = t.url === 'edge://newtab'
+                    ? EDGE_LOGO_SVG
+                    : `<svg class="w-3.5 h-3.5 shrink-0 opacity-75" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/></svg>`;
+                return `
+                    <div onclick="switchTab('${t.id}')" class="group flex items-center gap-2 h-[34px] px-3 cursor-pointer min-w-[130px] max-w-[215px] transition ${cls}">
+                        ${icon}
+                        <span class="text-[12px] font-medium truncate flex-1">${esc(t.title)}</span>
+                        <button onclick="closeTab('${t.id}', event)" class="w-5 h-5 rounded flex items-center justify-center opacity-50 group-hover:opacity-100 hover:bg-black/15 dark:hover:bg-white/15 shrink-0">
+                            <svg class="w-2.5 h-2.5" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAddressBar() {
+            const t = getActiveTab();
+            if (!t) return;
+            document.getElementById('addressInput').value = t.url === 'edge://newtab' ? '' : t.url;
+            document.getElementById('btnBack').disabled = t.idx <= 0;
+            document.getElementById('btnForward').disabled = t.idx >= t.history.length - 1;
+
+            const wrap = document.getElementById('securityIconWrap');
+            if (t.url.startsWith('https://')) {
+                wrap.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`;
+            } else if (t.url === 'edge://newtab') {
+                wrap.innerHTML = `<svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/></svg>`;
+            } else {
+                wrap.innerHTML = EDGE_LOGO_SVG.replace('w-4 h-4', 'w-3.5 h-3.5');
+            }
+
+            const isFav = state.bookmarks.some(b => b.url === t.url);
+            const starSvg = document.getElementById('favStarSvg');
+            starSvg.setAttribute('fill', isFav ? '#f59e0b' : 'none');
+            starSvg.setAttribute('stroke', isFav ? '#f59e0b' : 'currentColor');
+        }
+
+        function renderFavoritesBar() {
+            const bar = document.getElementById('favoritesBar');
+            bar.innerHTML = state.bookmarks.map(b => `
+                <button onclick="navigateActiveTab('${b.url}')" class="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition shrink-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color || '#0078D4'}"></span>
+                    <span>${esc(b.title)}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderViewport() {
+            const t = getActiveTab();
+            const vp = document.getElementById('viewport');
+            if (!t) return;
+            if (t.url === 'edge://newtab') renderNTP(vp);
+            else if (t.url === 'edge://history') renderHistoryPage(vp);
+            else if (t.url === 'edge://downloads') renderDownloadsPage(vp);
+            else if (t.url === 'edge://settings') renderSettingsPage(vp);
+            else if (t.url === 'edge://news') renderNewsPage(vp);
+            else if (t.url === 'edge://weather') renderWeatherPage(vp);
+            else if (t.url.startsWith('edge://search?q=')) renderSearchPage(vp, decodeURIComponent(t.url.split('?q=')[1]));
+            else renderExternalPage(vp, t.url);
+        }
+
+        function renderNTP(vp) {
+            const isDark = state.theme === 'dark';
+            const bg = state.ntpLayout === 'minimal'
+                ? (isDark ? 'bg-[#1c1c1e]' : 'bg-[#f4f6f9]')
+                : (isDark ? 'ntp-visual-dark' : 'ntp-visual-light');
+            const now = new Date();
+            vp.innerHTML = `
+                <div class="min-h-full w-full ${bg} flex flex-col items-center px-4 py-6 sm:py-10">
+                    <div class="w-full max-w-5xl flex items-center justify-between mb-8">
+                        <div class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-white/15 dark:bg-black/30 backdrop-blur-md border border-white/10">
+                            <span>☁️ 12°C</span><span class="opacity-70">Kütahya</span>
+                        </div>
+                        <div class="flex items-center gap-1 bg-white/20 dark:bg-black/30 backdrop-blur-md p-1 rounded-full border border-white/10 text-xs">
+                            <button onclick="setNtpLayout('minimal')" class="px-2.5 py-1 rounded-full ${state.ntpLayout==='minimal'?'bg-[var(--edge-accent)] text-white':''}">Minimal</button>
+                            <button onclick="setNtpLayout('visual')" class="px-2.5 py-1 rounded-full ${state.ntpLayout==='visual'?'bg-[var(--edge-accent)] text-white':''}">Görsel</button>
+                            <button onclick="setNtpLayout('info')" class="px-2.5 py-1 rounded-full ${state.ntpLayout==='info'?'bg-[var(--edge-accent)] text-white':''}">Bilgi Odaklı</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 mb-5">
+                        ${EDGE_LOGO_SVG.replace('w-4 h-4', 'w-9 h-9')}
+                        <span class="text-2xl sm:text-3xl font-semibold tracking-tight">Microsoft Edge</span>
+                    </div>
+                    <div class="text-xs opacity-70 mb-6">${now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+
+                    <form onsubmit="event.preventDefault(); navigateActiveTab(this.querySelector('input').value);" class="w-full max-w-2xl mb-10">
+                        <div class="flex items-center h-13 sm:h-14 px-5 rounded-full bg-white/90 dark:bg-[#2a2a2e]/90 backdrop-blur-xl shadow-2xl border border-black/5 dark:border-white/10 focus-within:ring-2 focus-within:ring-[var(--edge-accent)]">
+                            <svg class="w-5 h-5 text-[var(--edge-accent)] mr-3 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/></svg>
+                            <input type="text" placeholder="Web'de arayın" class="flex-1 bg-transparent text-base outline-none text-slate-900 dark:text-white placeholder-slate-400">
+                            <button type="submit" class="ml-2 px-4 py-1.5 rounded-full bg-[var(--edge-accent)] text-white text-sm font-medium hover:opacity-90 transition">Ara</button>
+                        </div>
+                    </form>
+
+                    <div class="grid grid-cols-4 sm:grid-cols-8 gap-3 w-full max-w-4xl mb-10">
+                        ${QUICK_LINKS.map(q => `
+                            <button onclick="navigateActiveTab('${q.url}')" class="group flex flex-col items-center gap-2 p-2.5 rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${q.bg} text-white font-bold text-lg flex items-center justify-center shadow-lg group-hover:scale-105 transition">${q.letter}</div>
+                                <span class="text-[11px] font-medium truncate w-full text-center">${q.title}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    ${state.ntpLayout !== 'minimal' ? `
+                        <div class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div onclick="navigateActiveTab('edge://news')" class="cursor-pointer p-4 rounded-2xl bg-white/80 dark:bg-[#2a2a2e]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 hover:border-[var(--edge-accent)] transition">
+                                <div class="text-[11px] font-semibold text-[var(--edge-accent)] mb-1">TEKNOLOJİ</div>
+                                <div class="text-sm font-semibold mb-1">HyperDroid masaüstü modu güncellendi</div>
+                                <div class="text-xs opacity-70">Tabletlerde tam Fluent Design deneyimi.</div>
+                            </div>
+                            <div onclick="navigateActiveTab('edge://weather')" class="cursor-pointer p-4 rounded-2xl bg-white/80 dark:bg-[#2a2a2e]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 hover:border-[var(--edge-accent)] transition">
+                                <div class="text-[11px] font-semibold text-amber-500 mb-1">HAVA DURUMU</div>
+                                <div class="text-sm font-semibold mb-1">Kütahya • 12°C Parçalı Bulutlu</div>
+                                <div class="text-xs opacity-70">5 günlük tahmini görmek için dokunun.</div>
+                            </div>
+                            <div onclick="toggleDrawer('ai')" class="cursor-pointer p-4 rounded-2xl bg-gradient-to-br from-blue-500/15 to-teal-500/15 backdrop-blur-xl border border-blue-400/30 hover:border-[var(--edge-accent)] transition">
+                                <div class="text-[11px] font-semibold text-teal-400 mb-1">COPILOT</div>
+                                <div class="text-sm font-semibold mb-1">Yapay zeka asistanını aç</div>
+                                <div class="text-xs opacity-70">Soru sorun, not alın veya hesaplama yapın.</div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function setNtpLayout(l) { state.ntpLayout = l; localStorage.setItem('edge_ntp_layout', l); renderViewport(); }
+
+        function renderHistoryPage(vp) {
+            vp.innerHTML = `
+                <div class="max-w-3xl mx-auto p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-semibold">Geçmiş</h1>
+                        <button onclick="state.history=[]; localStorage.removeItem('edge_history'); renderViewport(); showToast('Geçmiş temizlendi');" class="px-3 py-1.5 rounded-lg bg-red-500/15 text-red-500 text-xs font-medium hover:bg-red-500/25">Tarama verilerini temizle</button>
+                    </div>
+                    <div class="space-y-2">
+                        ${state.history.length ? state.history.map(h => `
+                            <div onclick="navigateActiveTab('${h.url}')" class="cursor-pointer flex items-center justify-between p-3.5 rounded-xl dark:bg-[#2a2a2e] bg-slate-100 hover:border-[var(--edge-accent)] border border-transparent transition">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-medium truncate">${esc(h.title)}</div>
+                                    <div class="text-xs opacity-60 truncate">${esc(h.url)}</div>
+                                </div>
+                                <span class="text-xs opacity-50 ml-3 shrink-0">${h.time}</span>
+                            </div>
+                        `).join('') : '<div class="text-center py-12 opacity-60 text-sm">Henüz tarama geçmişiniz yok.</div>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDownloadsPage(vp) {
+            vp.innerHTML = `
+                <div class="max-w-3xl mx-auto p-6">
+                    <h1 class="text-2xl font-semibold mb-6">İndirilenler</h1>
+                    <div class="space-y-3">
+                        ${SAMPLE_DOWNLOADS.map(d => `
+                            <div class="flex items-center justify-between p-4 rounded-xl dark:bg-[#2a2a2e] bg-slate-100 border border-black/5 dark:border-white/5">
+                                <div>
+                                    <div class="text-sm font-semibold">${esc(d.name)}</div>
+                                    <div class="text-xs opacity-60 mt-0.5">${d.size} • ${d.status} • ${d.time}</div>
+                                </div>
+                                <button onclick="showToast('${esc(d.name)} açılıyor (Simülasyon)')" class="px-3 py-1.5 rounded-lg bg-[var(--edge-accent)] text-white text-xs font-medium">Dosyayı aç</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSettingsPage(vp) {
+            const colors = ['#0078D4', '#00B294', '#8764B8', '#E74856', '#FF8C00'];
+            vp.innerHTML = `
+                <div class="max-w-2xl mx-auto p-6 space-y-6">
+                    <h1 class="text-2xl font-semibold">Ayarlar</h1>
+                    <div class="p-5 rounded-2xl dark:bg-[#2a2a2e] bg-slate-100 space-y-4">
+                        <h2 class="font-semibold text-sm">Görünüm ve Tema</h2>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">Genel tema</span>
+                            <button onclick="toggleTheme()" class="px-4 py-1.5 rounded-lg bg-[var(--edge-accent)] text-white text-xs font-medium">${state.theme==='dark'?'Açık Temaya Geç':'Koyu Temaya Geç'}</button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">Vurgu rengi</span>
+                            <div class="flex gap-2">
+                                ${colors.map(c => `<button onclick="setAccent('${c}')" class="w-6 h-6 rounded-full border-2 border-white/40 hover:scale-110 transition" style="background:${c}"></button>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-5 rounded-2xl dark:bg-[#2a2a2e] bg-slate-100 flex items-center justify-between">
+                        <div>
+                            <div class="font-semibold text-sm">Gizlilik ve Tarama Verileri</div>
+                            <div class="text-xs opacity-60">Kayıtlı geçmiş ve notları temizleyin.</div>
+                        </div>
+                        <button onclick="state.history=[]; localStorage.removeItem('edge_history'); showToast('Tarama verileri temizlendi');" class="px-4 py-1.5 rounded-lg bg-red-500/15 text-red-500 text-xs font-medium hover:bg-red-500/25">Temizle</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNewsPage(vp) {
+            vp.innerHTML = `
+                <div class="max-w-4xl mx-auto p-6">
+                    <h1 class="text-2xl font-semibold mb-5">Microsoft Start — Haberler</h1>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="p-5 rounded-2xl dark:bg-[#2a2a2e] bg-slate-100"><span class="text-xs text-[var(--edge-accent)] font-semibold">TEKNOLOJİ</span><h3 class="font-semibold mt-1">HyperDroid 2.4 ile masaüstü tarayıcı deneyimi hızlandı</h3></div>
+                        <div class="p-5 rounded-2xl dark:bg-[#2a2a2e] bg-slate-100"><span class="text-xs text-emerald-500 font-semibold">BİLİM</span><h3 class="font-semibold mt-1">Yeni nesil mobil işlemcilerde enerji verimliliği rekoru</h3></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderWeatherPage(vp) {
+            vp.innerHTML = `
+                <div class="max-w-3xl mx-auto p-6">
+                    <div class="p-8 rounded-3xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-xl">
+                        <div class="text-sm opacity-80">Kütahya, Türkiye</div>
+                        <div class="text-6xl font-light my-2">12°C</div>
+                        <div>Parçalı Bulutlu • Nem %58 • Rüzgar 11 km/sa</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSearchPage(vp, q) {
+            vp.innerHTML = `
+                <div class="max-w-3xl mx-auto p-6 space-y-4">
+                    <div class="text-xs opacity-60">Bing araması (simülasyon): <strong>${esc(q)}</strong></div>
+                    <div class="p-4 rounded-xl dark:bg-[#2a2a2e] bg-slate-100">
+                        <div class="text-xs text-emerald-500">https://tr.wikipedia.org</div>
+                        <div onclick="navigateActiveTab('https://tr.wikipedia.org/wiki/${encodeURIComponent(q)}')" class="text-lg font-semibold text-[var(--edge-accent)] hover:underline cursor-pointer">${esc(q)} — Wikipedia</div>
+                        <p class="text-xs opacity-75 mt-1">${esc(q)} hakkında ansiklopedik bilgiler ve kaynaklar.</p>
+                    </div>
+                    <a href="https://www.bing.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-lg bg-[var(--edge-accent)] text-white text-sm font-medium">Gerçek Bing'de Ara ↗</a>
+                </div>
+            `;
+        }
+
+        function renderExternalPage(vp, url) {
+            let host = url; try { host = new URL(url).hostname; } catch {}
+            vp.innerHTML = `
+                <div class="min-h-full flex items-center justify-center p-6">
+                    <div class="max-w-md w-full p-8 rounded-3xl dark:bg-[#2a2a2e] bg-slate-100 text-center shadow-xl">
+                        <div class="mx-auto w-12 h-12 mb-4 flex items-center justify-center rounded-2xl bg-[var(--edge-accent)]/15">${EDGE_LOGO_SVG.replace('w-4 h-4','w-7 h-7')}</div>
+                        <h2 class="text-lg font-semibold mb-2">${esc(host)}</h2>
+                        <p class="text-xs opacity-70 mb-6">Güvenlik kısıtlamaları (X-Frame-Options) nedeniyle dış web siteleri doğrudan uygulama içine gömülemiyor. Siteyi yeni sekmede açabilirsiniz.</p>
+                        <div class="flex justify-center gap-2">
+                            <a href="${esc(url)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-[var(--edge-accent)] text-white text-xs font-medium">Gerçek Sitede Aç ↗</a>
+                            <button onclick="navigateActiveTab('edge://newtab')" class="px-4 py-2 rounded-xl bg-black/10 dark:bg-white/10 text-xs font-medium">Yeni Sekme</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // SIDEBAR DRAWER
+        function toggleDrawer(tool) {
+            const d = document.getElementById('sideDrawer');
+            if (state.drawerOpen && state.drawerTool === tool) {
+                closeDrawer();
+                return;
+            }
+            state.drawerOpen = true;
+            state.drawerTool = tool;
+            d.classList.remove('hidden');
+            d.classList.add('flex');
+            renderDrawer();
+        }
+        function closeDrawer() {
+            state.drawerOpen = false;
+            const d = document.getElementById('sideDrawer');
+            d.classList.add('hidden');
+            d.classList.remove('flex');
+        }
+
+        function renderDrawer() {
+            const title = document.getElementById('drawerTitle');
+            const body = document.getElementById('drawerBody');
+            const names = { ai: 'Copilot', search: 'Hızlı Arama', shopping: 'Fırsatlar', calc: 'Hesap Makinesi', notes: 'Hızlı Notlar', reading: 'Okuma Listesi' };
+            title.textContent = names[state.drawerTool] || 'Araç';
+
+            if (state.drawerTool === 'ai') {
+                body.innerHTML = `
+                    <div class="flex-1 overflow-y-auto space-y-2.5 mb-3">
+                        ${state.aiMessages.map(m => `<div class="p-3 rounded-2xl text-xs leading-relaxed ${m.role==='user'?'bg-[var(--edge-accent)] text-white ml-6':'dark:bg-[#1f1f22] bg-slate-200/70 mr-4'}">${esc(m.text)}</div>`).join('')}
+                    </div>
+                    <form onsubmit="handleAi(event)" class="flex gap-1.5">
+                        <input id="aiIn" type="text" placeholder="Bir soru sorun..." class="flex-1 px-3 py-2 rounded-xl text-xs dark:bg-[#1f1f22] bg-slate-200/70 outline-none">
+                        <button class="px-3 py-2 rounded-xl bg-[var(--edge-accent)] text-white text-xs font-medium">Gönder</button>
+                    </form>
+                `;
+            } else if (state.drawerTool === 'notes') {
+                body.innerHTML = `<textarea oninput="state.notes=this.value; localStorage.setItem('edge_notes', this.value);" class="flex-1 w-full p-3 rounded-xl text-xs dark:bg-[#1f1f22] bg-slate-200/70 outline-none resize-none">${esc(state.notes)}</textarea>`;
+            } else if (state.drawerTool === 'calc') {
+                body.innerHTML = `
+                    <input id="calcDisp" readonly value="${state.calcExpr||'0'}" class="w-full text-right text-2xl font-light px-3 py-3 rounded-xl dark:bg-[#1f1f22] bg-slate-200/70 mb-3 outline-none">
+                    <div class="grid grid-cols-4 gap-2">
+                        ${['7','8','9','/','4','5','6','*','1','2','3','-','C','0','.','+','='].map(k => `<button onclick="calcKey('${k}')" class="${k==='='?'col-span-4 bg-[var(--edge-accent)] text-white':'dark:bg-[#1f1f22] bg-slate-200/70 hover:opacity-80'} h-10 rounded-xl text-sm font-semibold">${k}</button>`).join('')}
+                    </div>
+                `;
+            } else if (state.drawerTool === 'reading') {
+                body.innerHTML = `<div class="space-y-2">${state.bookmarks.map(b => `<button onclick="navigateActiveTab('${b.url}')" class="w-full text-left p-2.5 rounded-xl dark:bg-[#1f1f22] bg-slate-200/70 text-xs font-medium hover:border-[var(--edge-accent)] border border-transparent">${esc(b.title)}</button>`).join('')}</div>`;
+            } else if (state.drawerTool === 'search') {
+                body.innerHTML = `<form onsubmit="event.preventDefault(); navigateActiveTab(this.querySelector('input').value);" class="flex gap-2"><input class="flex-1 px-3 py-2 rounded-xl text-xs dark:bg-[#1f1f22] bg-slate-200/70 outline-none" placeholder="Web'de ara..."><button class="px-3 py-2 rounded-xl bg-[var(--edge-accent)] text-white text-xs">Ara</button></form>`;
+            } else {
+                body.innerHTML = `<div class="text-xs opacity-70 p-2">Bugün HyperDroid mağazasında ve teknoloji ürünlerinde aktif indirim bulunamadı.</div>`;
+            }
+        }
+
+        function handleAi(e) {
+            e.preventDefault();
+            const inp = document.getElementById('aiIn');
+            const txt = inp.value.trim();
+            if (!txt) return;
+            state.aiMessages.push({ role: 'user', text: txt });
+            const l = txt.toLowerCase();
+            let r = 'Size nasıl yardımcı olabilirim? İsterseniz "Hava durumu", "Haberler" veya "Ayarlar" sayfasını açabilirim.';
+            if (l.includes('hava')) { r = 'Hava durumu sayfasını açıyorum!'; navigateActiveTab('edge://weather'); }
+            else if (l.includes('haber')) { r = 'Haberler açılıyor!'; navigateActiveTab('edge://news'); }
+            else if (l.includes('ayar')) { r = 'Ayarlar sayfasına yönlendiriyorum.'; navigateActiveTab('edge://settings'); }
+            else if (l.includes('geçmiş')) { r = 'Tarama geçmişiniz açıldı.'; navigateActiveTab('edge://history'); }
+            state.aiMessages.push({ role: 'bot', text: r });
+            inp.value = '';
+            renderDrawer();
+        }
+
+        function calcKey(k) {
+            if (k === 'C') state.calcExpr = '';
+            else if (k === '=') {
+                try { state.calcExpr = String(Function('"use strict";return (' + state.calcExpr.replace(/[^0-9+\-*/.]/g,'') + ')')()); }
+                catch { state.calcExpr = 'Hata'; }
+            } else { state.calcExpr = (state.calcExpr === 'Hata' ? '' : state.calcExpr) + k; }
+            document.getElementById('calcDisp').value = state.calcExpr || '0';
+        }
+
+        // BOOKMARKS, HISTORY & MENUS
+        function toggleCurrentBookmark() {
+            const t = getActiveTab();
+            if (!t || t.url === 'edge://newtab') { showToast('Yeni sekme eklenemez.'); return; }
+            const i = state.bookmarks.findIndex(b => b.url === t.url);
+            if (i > -1) { state.bookmarks.splice(i, 1); showToast('Sık kullanılanlardan kaldırıldı'); }
+            else { state.bookmarks.push({ title: t.title, url: t.url, color: state.accent }); showToast('Sık kullanılanlara eklendi'); }
+            localStorage.setItem('edge_bookmarks', JSON.stringify(state.bookmarks));
+            renderFavoritesBar();
+            updateAddressBar();
+        }
+
+        function addHistory(url, title) {
+            state.history.unshift({ url, title, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) });
+            state.history = state.history.slice(0, 50);
+            localStorage.setItem('edge_history', JSON.stringify(state.history));
+        }
+
+        function openPopoverOrPage(type) { if (type === 'favorites') toggleDrawer('reading'); }
+        function toggleMoreMenu(e) { e.stopPropagation(); document.getElementById('moreMenu').classList.toggle('hidden'); }
+        function closeMoreMenu() { document.getElementById('moreMenu').classList.add('hidden'); }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#moreMenu')) closeMoreMenu();
+        });
+
+        let toastT;
+        function showToast(m) {
+            const el = document.getElementById('toast');
+            el.textContent = m;
+            el.classList.remove('hidden');
+            clearTimeout(toastT);
+            toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
